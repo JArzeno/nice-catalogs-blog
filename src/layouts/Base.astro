@@ -172,8 +172,27 @@ const isLoggedIn = !!Astro.locals.user;
 							</a>
 						)
 					}
+					<button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+						<svg class="nav-toggle-open" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+						<svg class="nav-toggle-close" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+					</button>
 				</div>
 			</div>
+
+			<!-- Mobile nav -->
+			<nav id="mobile-menu" class="mobile-menu" hidden>
+				<a href="/#how-it-works" class="mobile-menu-link">How it Works</a>
+				<a href="/#features" class="mobile-menu-link">Features</a>
+				<a href="/#pricing" class="mobile-menu-link">Pricing</a>
+				<a href={base} class="mobile-menu-link mobile-menu-link--active">Blog</a>
+				<div class="mobile-menu-heading">Tools</div>
+				<a href="https://nicecatalogs.com/convert-pdf-catalog" class="mobile-menu-link mobile-menu-link--sub">PDF to Catalog</a>
+				<a href="https://nicecatalogs.com/convert-csv-catalog" class="mobile-menu-link mobile-menu-link--sub">CSV to Catalog</a>
+				<div class="mobile-menu-actions">
+					<a href="https://nicecatalogs.com/admin" class="mobile-menu-signin">Sign In</a>
+					<a href="/signup" class="mobile-menu-cta">Get Started</a>
+				</div>
+			</nav>
 		</header>
 
 		<main>
@@ -651,6 +670,115 @@ const isLoggedIn = !!Astro.locals.user;
 				margin-top: 2px;
 			}
 
+			/* Mobile menu */
+			.nav-toggle {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				width: 40px;
+				height: 40px;
+				margin-right: -8px;
+				background: none;
+				border: none;
+				border-radius: var(--radius);
+				color: var(--color-text);
+				cursor: pointer;
+			}
+
+			.nav-toggle-close {
+				display: none;
+			}
+
+			.nav-toggle[aria-expanded="true"] .nav-toggle-open {
+				display: none;
+			}
+
+			.nav-toggle[aria-expanded="true"] .nav-toggle-close {
+				display: block;
+			}
+
+			.mobile-menu {
+				display: flex;
+				flex-direction: column;
+				max-height: calc(100vh - var(--nav-height));
+				max-height: calc(100dvh - var(--nav-height));
+				overflow-y: auto;
+				padding: var(--spacing-2) var(--spacing-6) var(--spacing-6);
+				background: white;
+				border-top: 1px solid var(--color-border);
+				box-shadow: var(--shadow-dropdown);
+			}
+
+			.mobile-menu[hidden] {
+				display: none;
+			}
+
+			.mobile-menu-link {
+				padding: 12px 0;
+				color: var(--color-text-secondary);
+				font-weight: 500;
+				text-decoration: none;
+			}
+
+			.mobile-menu-link:hover,
+			.mobile-menu-link--active {
+				color: var(--color-text);
+			}
+
+			.mobile-menu-link--sub {
+				padding-left: var(--spacing-4);
+			}
+
+			.mobile-menu-heading {
+				padding: 12px 0 4px;
+				font-size: 12px;
+				font-weight: 600;
+				text-transform: uppercase;
+				letter-spacing: 0.05em;
+				color: var(--color-muted);
+			}
+
+			.mobile-menu-actions {
+				display: flex;
+				flex-direction: column;
+				gap: var(--spacing-2);
+				margin-top: var(--spacing-4);
+				padding-top: var(--spacing-4);
+				border-top: 1px solid var(--color-border);
+			}
+
+			.mobile-menu-signin,
+			.mobile-menu-cta {
+				display: block;
+				padding: 12px var(--spacing-4);
+				border-radius: 6px;
+				font-weight: 600;
+				text-align: center;
+				text-decoration: none;
+			}
+
+			.mobile-menu-signin {
+				color: var(--color-text);
+				border: 1px solid var(--color-border);
+			}
+
+			.mobile-menu-cta {
+				background: var(--color-accent);
+				color: white;
+			}
+
+			.mobile-menu-cta:hover {
+				background: var(--color-accent-hover);
+				color: white;
+			}
+
+			@media (min-width: 768px) {
+				.nav-toggle,
+				.mobile-menu {
+					display: none !important;
+				}
+			}
+
 			/* Header spacer */
 			main {
 				margin-top: var(--nav-height);
@@ -905,6 +1033,30 @@ const isLoggedIn = !!Astro.locals.user;
 			document.addEventListener('click', () => {
 				dropdown?.classList.remove('open');
 				trigger?.setAttribute('aria-expanded', 'false');
+			});
+
+			// Mobile menu
+			const navToggle = document.querySelector<HTMLButtonElement>('.nav-toggle');
+			const mobileMenu = document.getElementById('mobile-menu');
+
+			const setMobileMenu = (open: boolean) => {
+				if (!navToggle || !mobileMenu) return;
+				mobileMenu.hidden = !open;
+				navToggle.setAttribute('aria-expanded', String(open));
+				navToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+			};
+
+			navToggle?.addEventListener('click', () => {
+				setMobileMenu(navToggle.getAttribute('aria-expanded') !== 'true');
+			});
+
+			// Close after tapping a link (covers same-page anchors) or pressing Escape
+			mobileMenu?.querySelectorAll('a').forEach((link) => {
+				link.addEventListener('click', () => setMobileMenu(false));
+			});
+
+			document.addEventListener('keydown', (e) => {
+				if (e.key === 'Escape') setMobileMenu(false);
 			});
 		</script>
 	</body>
