@@ -2,6 +2,8 @@ import { defineMiddleware } from "astro:middleware";
 // Astro 6 removed Astro.locals.runtime.env; bindings now come from this module.
 import { env } from "cloudflare:workers";
 
+import { PUBLISH_RE, submitToIndexNow, urlsForPublish } from "./indexnow";
+
 // Matches /_emdash/api/media/file/<key> with optional /blog prefix.
 const MEDIA_FILE_RE = /^(?:\/blog)?\/_emdash\/api\/media\/file\/(.+)$/;
 // EmDash admin and API routes, with or without the /blog prefix.
@@ -68,6 +70,19 @@ export const onRequest = defineMiddleware(async (context, next) => {
 				etag: object.etag,
 			},
 		});
+	}
+
+	// A post or page just went live (or a live one was updated): ping IndexNow
+	// after the response is sent, so the editor never waits on Bing.
+	const publishMatch = context.request.method === "POST" ? PUBLISH_RE.exec(pathname) : null;
+	if (publishMatch) {
+		const response = await next();
+		if (response.ok) {
+			const collection = decodeURIComponent(publishMatch[1]);
+			const ping = urlsForPublish(response.clone(), collection).then(submitToIndexNow);
+			context.locals.cfContext.waitUntil(ping);
+		}
+		return response;
 	}
 
 	// Edge-cache public pages for anonymous visitors (Workers Cache API).
