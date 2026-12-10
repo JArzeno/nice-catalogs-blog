@@ -244,6 +244,22 @@ const faqJsonLd = faqItems.length > 0 ? {
 						<span class="meta-label">{lang === "es" ? "Tiempo de lectura" : "Reading time"}</span>
 						<span class="meta-value">{readingTime} {ui.readingTime}</span>
 					</div>
+					<div class="meta-block">
+						<div
+							class="read-progress"
+							role="progressbar"
+							aria-valuemin="0"
+							aria-valuemax="100"
+							aria-valuenow="0"
+							aria-label={lang === "es" ? "Progreso de lectura" : "Reading progress"}
+						>
+							<svg viewBox="0 0 44 44" width="56" height="56" aria-hidden="true">
+								<circle class="rp-track" cx="22" cy="22" r="19" />
+								<circle class="rp-bar" cx="22" cy="22" r="19" />
+							</svg>
+							<span class="rp-text">0%</span>
+						</div>
+					</div>
 					{
 						tags.length > 0 && (
 							<div class="meta-block">
@@ -429,6 +445,46 @@ const faqJsonLd = faqItems.length > 0 ? {
 		}
 
 		buildToc();
+
+		// Reading progress ring
+		function initProgress() {
+			const content = document.querySelector(".article-content") as HTMLElement | null;
+			const wrap = document.querySelector(".read-progress") as HTMLElement | null;
+			const bar = wrap?.querySelector(".rp-bar") as SVGCircleElement | null;
+			const text = wrap?.querySelector(".rp-text");
+			if (!content || !wrap || !bar || !text) return;
+
+			const C = 2 * Math.PI * 19;
+			bar.style.strokeDasharray = `${C}`;
+			let ticking = false;
+
+			function update() {
+				ticking = false;
+				const rect = content!.getBoundingClientRect();
+				const total = rect.height - window.innerHeight * 0.6;
+				const pct = total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 1;
+				bar!.style.strokeDashoffset = `${C * (1 - pct)}`;
+				const n = Math.round(pct * 100);
+				text!.textContent = `${n}%`;
+				wrap!.setAttribute("aria-valuenow", String(n));
+				wrap!.classList.toggle("done", n >= 100);
+			}
+
+			window.addEventListener(
+				"scroll",
+				() => {
+					if (!ticking) {
+						ticking = true;
+						requestAnimationFrame(update);
+					}
+				},
+				{ passive: true }
+			);
+			window.addEventListener("resize", update);
+			update();
+		}
+
+		initProgress();
 	</script>
 </Base>
 
@@ -494,6 +550,49 @@ const faqJsonLd = faqItems.length > 0 ? {
 		display: block;
 		font-size: var(--font-size-sm);
 		color: var(--color-text-secondary);
+	}
+
+	.read-progress {
+		position: relative;
+		width: 56px;
+		height: 56px;
+	}
+
+	.read-progress svg {
+		transform: rotate(-90deg);
+		display: block;
+	}
+
+	.read-progress circle {
+		fill: none;
+		stroke-width: 3;
+	}
+
+	.rp-track {
+		stroke: var(--color-border-subtle);
+	}
+
+	.rp-bar {
+		stroke: var(--color-accent);
+		stroke-linecap: round;
+		stroke-dasharray: 119.4;
+		stroke-dashoffset: 119.4;
+		transition: stroke-dashoffset 0.1s linear;
+	}
+
+	.rp-text {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: var(--font-size-xs);
+		font-weight: 500;
+		color: var(--color-text-secondary);
+	}
+
+	.read-progress.done .rp-text {
+		color: var(--color-accent);
 	}
 
 	.meta-tags {
